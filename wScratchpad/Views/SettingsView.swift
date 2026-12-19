@@ -13,6 +13,7 @@ final class SettingsWindowController {
             w.title = "Réglages de wScratchpad"
             w.styleMask = [.titled, .closable, .miniaturizable]
             w.isReleasedWhenClosed = false
+            w.level = .floating   // reste au-dessus du tiroir (flottant)
             w.center()
             window = w
         }

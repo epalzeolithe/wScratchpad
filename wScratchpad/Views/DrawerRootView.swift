@@ -174,6 +174,7 @@ struct DrawerToolbar: View {
             barButton("terminal", "Mode pipe (⌘⇧P)", on: sheet.pipeEnabled) { sheet.pipeEnabled.toggle(); state.haptic(.alignment) }
             dragHandle
             barButton("doc.on.clipboard", "Copier et fermer (⌘↩)", on: false) { state.copyAndClose() }
+            barButton("gearshape", "Réglages (⌘,)", on: false) { SettingsWindowController.shared.show() }
         }
         .padding(.horizontal, 8).padding(.vertical, 7)
     }
