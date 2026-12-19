@@ -1,0 +1,71 @@
+name: wScratchpad
+options:
+  bundleIdPrefix: com.epalzeolithe
+  developmentLanguage: fr
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: false
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: JY24347UPR
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SDKROOT: macosx
+    SUPPORTED_PLATFORMS: macosx
+    ENABLE_HARDENED_RUNTIME: YES
+targets:
+  pad:
+    type: tool
+    platform: macOS
+    sources:
+      - path: pad
+    settings:
+      base:
+        PRODUCT_NAME: pad
+        PRODUCT_BUNDLE_IDENTIFIER: com.epalzeolithe.wScratchpad.pad
+        DEVELOPMENT_TEAM: JY24347UPR
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+  wScratchpad:
+    type: application
+    platform: macOS
+    sources:
+      - path: wScratchpad
+    entitlements:
+      path: wScratchpad/wScratchpad.entitlements
+      properties:
+        com.apple.security.app-sandbox: false
+    dependencies:
+      - target: pad
+        embed: true
+        link: false
+        codeSign: true
+        copy:
+          destination: executables
+    postBuildScripts:
+      - name: Numéro de build
+        script: |
+          # Incrémente le numéro de build quand les sources ont changé (voir Scripts/build-number.sh).
+          /bin/sh "${PROJECT_DIR}/Scripts/build-number.sh"
+        basedOnDependencyAnalysis: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.epalzeolithe.wScratchpad
+        PRODUCT_NAME: wScratchpad
+        DEVELOPMENT_TEAM: JY24347UPR
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: wScratchpad/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: wScratchpad
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
+        INFOPLIST_KEY_LSUIElement: YES
+        INFOPLIST_KEY_NSHumanReadableCopyright: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        ENABLE_DEBUG_DYLIB: NO
+        ENABLE_PREVIEWS: YES
+        LD_RUNPATH_SEARCH_PATHS: "@executable_path/../Frameworks"
