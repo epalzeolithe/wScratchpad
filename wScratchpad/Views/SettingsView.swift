@@ -155,6 +155,20 @@ private struct AppearanceSettings: View {
 
 private struct CommandSettings: View {
     @State private var message = ""
+    @State private var pathConfigured = CommandSettings.profileFiles.contains { CommandSettings.contains(marker, in: $0) }
+    private static let marker = "# wScratchpad: pad"
+    private var marker: String { Self.marker }
+    /// Fichiers de profil du shell à compléter (zsh par défaut sur macOS ; bash si présent).
+    private static var profileFiles: [URL] {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        var files = [home.appendingPathComponent(".zshrc")]
+        let bash = home.appendingPathComponent(".bash_profile")
+        if FileManager.default.fileExists(atPath: bash.path) { files.append(bash) }
+        return files
+    }
+    private static func contains(_ marker: String, in url: URL) -> Bool {
+        ((try? String(contentsOf: url, encoding: .utf8)) ?? "").contains(marker)
+    }
     private var linkURL: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/bin/pad") }
     private var padPath: String { Bundle.main.executableURL!.deletingLastPathComponent().appendingPathComponent("pad").path }
     private var installed: Bool {
@@ -169,9 +183,14 @@ private struct CommandSettings: View {
                     Button(installed ? "Réinstaller dans ~/.local/bin" : "Installer dans ~/.local/bin") { install() }
                     Button("Copier la commande pour /usr/local/bin") { copy("sudo ln -sf '\(padPath)' /usr/local/bin/pad") }
                 }
+                HStack {
+                    Button(pathConfigured ? "PATH déjà configuré" : "Ajouter pad au PATH du terminal") { addToPath() }
+                        .disabled(pathConfigured)
+                    if pathConfigured { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityHidden(true) }
+                }
                 if !message.isEmpty { Text(message).font(.caption).foregroundStyle(.secondary) }
-                Text("Ajoutez ~/.local/bin à votre PATH si besoin :  export PATH=\"$HOME/.local/bin:$PATH\"")
-                    .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                Text("Le bouton ajoute ~/.local/bin au PATH dans ~/.zshrc (et ~/.bash_profile s'il existe). Ouvrez ensuite un nouveau terminal.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section("Utilisation") {
                 Text("""
@@ -197,6 +216,21 @@ private struct CommandSettings: View {
             try fm.createSymbolicLink(atPath: linkURL.path, withDestinationPath: padPath)
             message = "Installé : \(linkURL.path)"
         } catch { message = "Échec : \(error.localizedDescription)" }
+    }
+
+    /// Installe le lien `pad` si besoin, puis ajoute (une seule fois) ~/.local/bin au PATH des profils shell.
+    private func addToPath() {
+        if !installed { install() }
+        let block = "\n\(marker)\nexport PATH=\"$HOME/.local/bin:$PATH\"\n"
+        var failed: String?
+        for file in Self.profileFiles where !Self.contains(marker, in: file) {
+            do {
+                let old = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+                try (old + block).write(to: file, atomically: true, encoding: .utf8)
+            } catch { failed = file.lastPathComponent }
+        }
+        pathConfigured = Self.profileFiles.contains { Self.contains(marker, in: $0) }
+        message = failed.map { "Échec d'écriture dans \($0)" } ?? "PATH mis à jour : ouvrez un nouveau terminal, puis tapez « pad -v »."
     }
 
     private func copy(_ s: String) {
